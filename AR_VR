@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lofy — AR/VR Prototype v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+<style>
+/* ─────────────── TOKENS ─────────────── */
+:root {
+  --cream:#F7F3EE; --warm:#FDFAF6; --char:#1C1916;
+  --brown:#6B4F3A; --gold:#C8A96E; --gold-l:#E8D5B0;
+  --muted:#8C7B6E; --surf:#EDE8E1;
+  --gr:#2D6A4F; --gr-l:#52B788;
+  --ov:rgba(28,25,22,.72);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--char);overflow-x:hidden;}
+
+/* ─── SCREENS ─── */
+.screen{display:none;min-height:100vh;}
+.screen.active{display:block;animation:fadeIn .35s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ─── NAV ─── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 48px;
+  background:rgba(247,243,238,.93);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--gold-l);
+}
+.logo{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;
+  letter-spacing:5px;color:var(--char);text-transform:uppercase;}
+.logo span{color:var(--gold);}
+.nav-links{display:flex;gap:28px;}
+.nav-links a{font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);text-decoration:none;transition:color .2s;cursor:pointer;}
+.nav-links a:hover{color:var(--char);}
+.nav-right{display:flex;align-items:center;gap:20px;}
+.nav-cart{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  background:var(--char);color:var(--cream);padding:10px 24px;border:none;cursor:pointer;transition:background .2s;}
+.nav-cart:hover{background:var(--brown);}
+
+/* ─── BTN SYSTEM ─── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  border:none;cursor:pointer;transition:all .22s;}
+.btn-dark{background:var(--char);color:var(--cream);padding:15px 34px;}
+.btn-dark:hover{background:var(--brown);transform:translateY(-1px);}
+.btn-out{background:transparent;color:var(--char);padding:13px 30px;border:1.5px solid var(--char);}
+.btn-out:hover{background:var(--char);color:var(--cream);}
+.btn-ar{background:var(--gr);color:#fff;padding:15px 34px;}
+.btn-ar:hover{background:#1B4332;transform:translateY(-1px);}
+.btn-gold{background:var(--gold);color:var(--char);padding:15px 34px;font-weight:500;}
+.btn-gold:hover{background:#B8955A;transform:translateY(-1px);}
+
+/* ══════════════════════════════════════
+   SCREEN 1 — LISTING
+══════════════════════════════════════ */
+#s-list{background:var(--warm);}
+
+.hero{
+  padding:138px 72px 52px;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  border-bottom:1px solid var(--surf);
+}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:68px;font-weight:300;line-height:1.05;}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero p{max-width:300px;font-size:13px;line-height:1.85;color:var(--muted);text-align:right;}
+
+.filters{
+  padding:22px 72px;display:flex;gap:10px;align-items:center;
+  border-bottom:1px solid var(--surf);
+}
+.fpill{
+  font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:8px 18px;border:1px solid var(--surf);
+  background:transparent;cursor:pointer;color:var(--muted);transition:all .2s;
+}
+.fpill.on,.fpill:hover{background:var(--char);color:var(--cream);border-color:var(--char);}
+.ar-dot{display:inline-flex;align-items:center;gap:5px;}
+.ar-dot::before{content:'';display:inline-block;width:6px;height:6px;
+  border-radius:50%;background:var(--gr-l);animation:blink 1.6s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.grid{
+  padding:48px 72px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:28px;
+}
+
+.card{cursor:pointer;transition:transform .3s;}
+.card:hover{transform:translateY(-5px);}
+.cimg{position:relative;overflow:hidden;aspect-ratio:4/3;background:var(--surf);}
+.cimg img{width:100%;height:100%;object-fit:cover;transition:transform .5s;}
+.card:hover .cimg img{transform:scale(1.05);}
+.cover{
+  position:absolute;inset:0;background:var(--ov);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  opacity:0;transition:opacity .3s;
+}
+.card:hover .cover{opacity:1;}
+.ar-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--gr);color:#fff;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:7px 16px;
+}
+.cmeta{padding:18px 0 0;}
+.cbrand{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:5px;}
+.cname{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:400;margin-bottom:6px;}
+.cprice{font-size:13px;color:var(--muted);}
+.cprice strong{color:var(--char);font-weight:500;}
+
+.modular-tag{
+  display:inline-flex;align-items:center;gap:5px;margin-top:8px;
+  background:rgba(200,169,110,.12);border:1px solid rgba(200,169,110,.35);
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--brown);padding:4px 10px;
+}
+
+/* ══════════════════════════════════════
+   SCREEN 2 — DETAIL
+══════════════════════════════════════ */
+#s-detail{background:var(--warm);}
+
+.detail{
+  padding:108px 72px 80px;
+  display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start;
+}
+
+/* Gallery */
+.gallery{position:sticky;top:96px;}
+.main-img{
+  position:relative;width:100%;aspect-ratio:1;
+  background:var(--surf);overflow:hidden;
+}
+.main-img img{width:100%;height:100%;object-fit:cover;}
+.ar-live{
+  position:absolute;top:18px;left:18px;
+  background:var(--gr);color:#fff;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  padding:7px 14px;display:flex;align-items:center;gap:7px;
+}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+.thumb{
+  aspect-ratio:1;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:border-color .2s;background:var(--surf);
+}
+.thumb.on{border-color:var(--gold);}
+.thumb img{width:100%;height:100%;object-fit:cover;}
+.thumb.ar-thumb{
+  background:linear-gradient(135deg,#1B4332,#2D6A4F);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;font-size:22px;color:var(--gr-l);
+}
+.thumb.ar-thumb span{font-size:9px;letter-spacing:1.5px;color:rgba(255,255,255,.6);text-transform:uppercase;}
+
+/* Module builder strip */
+.module-strip{
+  margin-top:16px;padding:18px;
+  background:linear-gradient(135deg,#1C1916 0%,#2C2018 100%);
+}
+.module-strip h4{
+  font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;
+}
+.modules{display:flex;gap:8px;overflow-x:auto;}
+.mod-block{
+  flex-shrink:0;text-align:center;cursor:pointer;
+  border:1px solid rgba(200,169,110,.2);padding:8px;transition:border-color .2s;
+}
+.mod-block:hover,.mod-block.on{border-color:var(--gold);}
+.mod-block img{width:60px;height:44px;object-fit:cover;opacity:.85;}
+.mod-block span{display:block;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:5px;}
+
+/* Info */
+.info{}
+.breadcrumb{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:18px;}
+.breadcrumb b{color:var(--gold);cursor:pointer;}
+.dcat{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+.dname{
+  font-family:'Cormorant Garamond',serif;
+  font-size:46px;font-weight:300;line-height:1.08;color:var(--char);margin-bottom:22px;
+}
+.price-row{
+  display:flex;align-items:baseline;gap:14px;margin-bottom:28px;
+  padding-bottom:28px;border-bottom:1px solid var(--surf);
+}
+.dprice{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:500;}
+.dpnote{font-size:12px;color:var(--muted);}
+
+.cfg{margin-bottom:24px;}
+.clabel{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:11px;}
+.swatches{display:flex;gap:9px;flex-wrap:wrap;}
+.sw{
+  width:34px;height:34px;border-radius:50%;cursor:pointer;
+  border:3px solid transparent;transition:border-color .2s;position:relative;
+}
+.sw.on{border-color:var(--gold);}
+.sw-tip{
+  position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
+  font-size:8px;white-space:nowrap;color:var(--muted);
+}
+.sizes{display:flex;gap:9px;flex-wrap:wrap;}
+.sz{
+  padding:9px 18px;border:1px solid var(--surf);
+  background:transparent;font-size:11px;cursor:pointer;color:var(--muted);transition:all .2s;
+}
+.sz.on,.sz:hover{border-color:var(--char);color:var(--char);background:var(--surf);}
+
+.ctas{display:flex;flex-direction:column;gap:12px;margin-top:32px;}
+.ctas .btn{width:100%;}
+
+/* AR / VR CTA blocks */
+.ar-block,.vr-block{
+  padding:22px 26px;display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;transition:opacity .2s;
+}
+.ar-block{background:linear-gradient(135deg,#1B4332 0%,#2D6A4F 100%);}
+.vr-block{background:linear-gradient(135deg,#2C1810 0%,#6B4F3A 100%);}
+.ar-block:hover,.vr-block:hover{opacity:.88;}
+.block-txt h4{color:#fff;font-size:14px;font-weight:500;margin-bottom:3px;}
+.block-txt p{color:rgba(255,255,255,.6);font-size:11px;}
+.block-ico{font-size:32px;}
+
+.specs{margin-top:36px;padding-top:36px;border-top:1px solid var(--surf);}
+.spec{display:flex;justify-content:space-between;padding:11px 0;
+  border-bottom:1px solid var(--surf);font-size:13px;}
+.sk{color:var(--muted);}.sv{color:var(--char);font-weight:500;}
+
+.dnote{
+  margin-top:14px;padding:12px 16px;
+  background:rgba(200,169,110,.08);border:1px dashed rgba(200,169,110,.4);border-left:3px solid var(--gold);
+  font-size:11px;color:var(--brown);line-height:1.6;
+}
+.dnote strong{color:var(--char);}
+
+/* ══════════════════════════════════════
+   SCREEN 3 — AR VIEW  (FULL REDESIGN)
+══════════════════════════════════════ */
+#s-ar{background:#08090A;position:relative;overflow:hidden;}
+
+.ar-nav{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 24px;
+  background:linear-gradient(180deg,rgba(0,0,0,.8) 0%,transparent 100%);
+}
+.ar-back{
+  display:flex;align-items:center;gap:7px;
+  color:rgba(255,255,255,.75);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  background:none;border:none;cursor:pointer;transition:color .2s;
+}
+.ar-back:hover{color:#fff;}
+.ar-heading{
+  font-family:'Cormorant Garamond',serif;font-size:17px;
+  letter-spacing:3px;color:rgba(255,255,255,.9);
+}
+.ar-live-badge{
+  display:flex;align-items:center;gap:7px;
+  background:rgba(45,106,79,.85);backdrop-filter:blur(8px);
+  border:1px solid rgba(82,183,136,.4);
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#52B788;padding:7px 14px;
+}
+.live-orb{width:7px;height:7px;border-radius:50%;background:var(--gr-l);animation:blink 1.4s infinite;}
+
+/* ── CAMERA VIEWPORT ── */
+.viewport{
+  width:100%;height:100vh;position:relative;overflow:hidden;
+  background:#08090A;
+}
+
+/* Photorealistic room backdrop */
+.room-scene{
+  position:absolute;inset:0;
+  background:
+    /* ambient fill */
+    radial-gradient(ellipse 80% 60% at 50% 20%, #2E2418 0%, #0E0C09 60%),
+    /* floor bounce */
+    radial-gradient(ellipse 100% 40% at 50% 100%, #3A2C1C 0%, transparent 60%);
+}
+
+/* Walls with plaster texture feel */
+.wall-back{
+  position:absolute;left:12%;right:12%;top:0;bottom:35%;
+  background:linear-gradient(180deg,#1A150F 0%,#2A2018 60%,#3A2E1E 100%);
+}
+/* Side walls with perspective */
+.wall-l{
+  position:absolute;left:0;top:0;bottom:0;width:14%;
+  background:linear-gradient(90deg,#0A0806 0%,#1A130C 100%);
+  clip-path:polygon(0 0,100% 8%,100% 92%,0 100%);
+}
+.wall-r{
+  position:absolute;right:0;top:0;bottom:0;width:14%;
+  background:linear-gradient(270deg,#0A0806 0%,#1A130C 100%);
+  clip-path:polygon(0 8%,100% 0,100% 100%,0 92%);
+}
+
+/* Wooden floor with planks */
+.floor{
+  position:absolute;bottom:0;left:0;right:0;height:38%;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(0,0,0,.18) 0px, rgba(0,0,0,.18) 1px,
+      transparent 1px, transparent 120px),
+    linear-gradient(180deg,#4A3520 0%,#5C4228 40%,#6B4E32 100%);
+  transform:perspective(500px) rotateX(18deg);
+  transform-origin:bottom center;
+}
+/* Floor reflection sheen */
+.floor::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,
+    transparent 0%,rgba(200,169,110,.04) 30%,
+    rgba(200,169,110,.08) 50%,rgba(200,169,110,.04) 70%,transparent 100%);
+}
+
+/* Ceiling beam */
+.ceiling{
+  position:absolute;top:0;left:0;right:0;height:12%;
+  background:linear-gradient(180deg,#080604 0%,#14100A 100%);
+}
+
+/* ── LIGHTING SYSTEM ── */
+/* Warm pendant light from above */
+.light-cone{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:220px solid transparent;
+  border-right:220px solid transparent;
+  border-top:420px solid rgba(200,150,60,.06);
+  filter:blur(30px);
+  pointer-events:none;z-index:2;
+}
+/* Window light from left */
+.light-window{
+  position:absolute;top:8%;left:10%;
+  width:160px;height:200px;
+  background:linear-gradient(135deg,rgba(255,220,140,.12) 0%,transparent 70%);
+  filter:blur(20px);pointer-events:none;z-index:2;
+}
+/* Ambient fill */
+.light-ambient{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 40% at 50% 55%,rgba(200,150,80,.07) 0%,transparent 100%);
+  pointer-events:none;z-index:2;
+}
+
+/* ── AR SCAN GRID (floor plane) ── */
+.scan-grid{
+  position:absolute;bottom:4%;left:5%;right:5%;height:32%;
+  background-image:
+    linear-gradient(rgba(82,183,136,.2) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(82,183,136,.2) 1px,transparent 1px);
+  background-size:50px 50px;
+  transform:perspective(350px) rotateX(55deg);
+  transform-origin:bottom;
+  opacity:.7;
+  animation:grid-fade 3s ease-in-out infinite alternate;
+  z-index:3;pointer-events:none;
+}
+@keyframes grid-fade{from{opacity:.4}to{opacity:.85}}
+
+/* ── ANCHOR ELLIPSE ── */
+.anchor-ring{
+  position:absolute;bottom:25%;left:50%;transform:translateX(-50%);
+  width:400px;height:28px;
+  border-radius:50%;
+  border:2px solid rgba(82,183,136,.7);
+  box-shadow:0 0 24px rgba(82,183,136,.25),inset 0 0 24px rgba(82,183,136,.08);
+  animation:anchor 2.2s ease-in-out infinite;
+  z-index:4;pointer-events:none;
+}
+@keyframes anchor{
+  0%,100%{opacity:.5;transform:translateX(-50%) scaleX(1);}
+  50%{opacity:1;transform:translateX(-50%) scaleX(1.06);}
+}
+
+/* ── FURNITURE IN SCENE ── */
+.ar-furniture-wrap{
+  position:absolute;bottom:22%;left:50%;transform:translateX(-50%);
+  z-index:5;
+  filter:drop-shadow(0 40px 80px rgba(0,0,0,.9)) drop-shadow(0 0 60px rgba(200,150,80,.15));
+  animation:hover-float 5s ease-in-out infinite;
+  cursor:grab;
+}
+@keyframes hover-float{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%{transform:translateX(-50%) translateY(-6px);}
+}
+.ar-furniture-wrap img{
+  width:420px;max-width:50vw;
+  border-radius:4px;
+}
+
+/* Shadow under furniture */
+.furn-shadow{
+  position:absolute;bottom:22%;left:50%;transform:translateX(-50%);
+  width:400px;height:20px;border-radius:50%;
+  background:rgba(0,0,0,.5);
+  filter:blur(16px);
+  z-index:4;pointer-events:none;
+  animation:shadow-pulse 5s ease-in-out infinite;
+}
+@keyframes shadow-pulse{
+  0%,100%{opacity:.6;transform:translateX(-50%) scaleX(1);}
+  50%{opacity:.35;transform:translateX(-50%) scaleX(.88);}
+}
+
+/* ── SIDE SCENE OBJECTS ── */
+.scene-lamp{
+  position:absolute;bottom:24%;left:16%;z-index:4;
+  filter:drop-shadow(0 20px 30px rgba(0,0,0,.7));
+  opacity:.75;
+}
+.scene-lamp img{width:80px;}
+.scene-plant{
+  position:absolute;bottom:23%;right:15%;z-index:4;
+  filter:drop-shadow(0 20px 30px rgba(0,0,0,.7));
+  opacity:.7;
+}
+.scene-plant img{width:90px;}
+
+/* ── AR FRAME CORNERS ── */
+.ar-frame{position:absolute;inset:0;pointer-events:none;z-index:6;}
+.corner{position:absolute;width:30px;height:30px;border-color:rgba(200,169,110,.65);border-style:solid;}
+.c-tl{top:70px;left:16px;border-width:2px 0 0 2px;}
+.c-tr{top:70px;right:16px;border-width:2px 2px 0 0;}
+.c-bl{bottom:140px;left:16px;border-width:0 0 2px 2px;}
+.c-br{bottom:140px;right:16px;border-width:0 2px 2px 0;}
+
+/* ── MEASURE OVERLAY ── */
+.measure-bar{
+  position:absolute;bottom:36%;left:50%;transform:translateX(-50%);
+  z-index:7;pointer-events:none;
+}
+.measure-line{
+  width:340px;height:1px;background:rgba(200,169,110,.6);
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.measure-line::before,.measure-line::after{
+  content:'';position:absolute;width:1px;height:10px;background:rgba(200,169,110,.8);
+}
+.measure-line::before{left:0;}.measure-line::after{right:0;}
+.measure-chip{
+  background:rgba(10,9,8,.8);backdrop-filter:blur(8px);
+  border:1px solid rgba(200,169,110,.4);
+  padding:5px 14px;
+  font-size:10px;letter-spacing:2px;color:var(--gold-l);white-space:nowrap;
+}
+.measure-label{
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  color:rgba(82,183,136,.8);text-align:center;margin-top:6px;
+}
+
+/* ── ROOM INDICATOR ── */
+.room-indicator{
+  position:absolute;top:80px;left:50%;transform:translateX(-50%);
+  z-index:7;
+  background:rgba(10,9,8,.6);backdrop-filter:blur(12px);
+  border:1px solid rgba(200,169,110,.2);
+  padding:8px 20px;
+  display:flex;align-items:center;gap:10px;
+  font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.5);
+}
+.room-indicator b{color:rgba(255,255,255,.8);}
+.room-selector{display:flex;gap:4px;}
+.rs-btn{
+  font-size:9px;letter-spacing:1px;text-transform:uppercase;
+  padding:4px 10px;border:1px solid rgba(255,255,255,.1);
+  background:transparent;color:rgba(255,255,255,.35);cursor:pointer;transition:all .2s;
+}
+.rs-btn.on,.rs-btn:hover{background:rgba(200,169,110,.2);color:var(--gold);border-color:rgba(200,169,110,.4);}
+
+/* ── RIGHT CONTROLS ── */
+.ctrl-rail{
+  position:fixed;right:20px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:10px;z-index:300;
+}
+.ctrl{
+  width:50px;height:50px;
+  background:rgba(10,9,8,.75);backdrop-filter:blur(12px);
+  border:1px solid rgba(200,169,110,.25);
+  color:rgba(255,255,255,.75);font-size:19px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .2s;
+}
+.ctrl:hover{background:rgba(200,169,110,.18);border-color:var(--gold);color:#fff;}
+.ctrl-lbl{
+  font-size:7px;letter-spacing:1px;text-transform:uppercase;
+  color:rgba(255,255,255,.3);text-align:center;margin-top:-6px;
+}
+
+/* ── BOTTOM PANEL ── */
+.ar-panel{
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:rgba(8,9,10,.92);backdrop-filter:blur(24px);
+  border-top:1px solid rgba(200,169,110,.18);
+  padding:18px 26px;
+}
+.panel-top{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;
+}
+.p-name{font-family:'Cormorant Garamond',serif;font-size:20px;color:#fff;font-weight:300;}
+.p-price{font-size:17px;color:var(--gold);font-weight:500;}
+
+.p-config{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:rgba(255,255,255,.4);margin-bottom:10px;}
+.var-strip{display:flex;gap:9px;margin-bottom:16px;}
+.var{
+  width:40px;height:40px;border-radius:50%;cursor:pointer;
+  border:2.5px solid transparent;transition:border-color .2s;flex-shrink:0;
+}
+.var.on{border-color:var(--gold);}
+
+.panel-actions{display:flex;gap:10px;}
+.panel-actions .btn{flex:1;}
+
+/* ── MODULAR SELECTOR in AR ── */
+.mod-ar{
+  margin-bottom:14px;padding:12px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(200,169,110,.15);
+}
+.mod-ar h5{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(200,169,110,.7);margin-bottom:9px;}
+.mod-ar-btns{display:flex;gap:7px;}
+.mod-ar-btn{
+  font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:6px 12px;
+  border:1px solid rgba(200,169,110,.2);background:transparent;color:rgba(255,255,255,.4);cursor:pointer;transition:all .2s;
+}
+.mod-ar-btn.on,.mod-ar-btn:hover{background:rgba(200,169,110,.15);color:var(--gold);border-color:rgba(200,169,110,.5);}
+
+/* ══════════════════════════════════════
+   SCREEN 4 — VR SHOWROOM
+══════════════════════════════════════ */
+#s-vr{background:#060504;position:relative;min-height:100vh;}
+
+.vr-top{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  background:rgba(6,5,4,.82);backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(200,169,110,.12);
+}
+.vr-badge{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(200,169,110,.1);border:1px solid rgba(200,169,110,.3);
+  padding:6px 16px;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);
+}
+
+.vr-scene{width:100%;height:100vh;position:relative;overflow:hidden;}
+
+/* VR room */
+.vr-room{
+  width:100%;height:100%;
+  background:radial-gradient(ellipse at 50% 30%,#2A1E12 0%,#100905 60%,#060504 100%);
+  position:relative;
+}
+.vr-ceil{
+  position:absolute;top:0;left:0;right:0;height:22%;
+  background:linear-gradient(180deg,#040302 0%,#0E0905 100%);
+}
+.vr-fl{
+  position:absolute;bottom:0;left:0;right:0;height:32%;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(0,0,0,.2) 1px,transparent 1px,transparent 140px),
+    linear-gradient(0deg,#1E140A 0%,#2E1E10 100%);
+}
+.vr-wall-l{position:absolute;left:0;top:0;bottom:0;width:16%;
+  background:linear-gradient(90deg,#040302,#0E0905);
+  clip-path:polygon(0 0,100% 5%,100% 95%,0 100%);}
+.vr-wall-r{position:absolute;right:0;top:0;bottom:0;width:16%;
+  background:linear-gradient(270deg,#040302,#0E0905);
+  clip-path:polygon(0 5%,100% 0,100% 100%,0 95%);}
+
+/* Spotlights */
+.spot{
+  position:absolute;top:0;pointer-events:none;
+  clip-path:polygon(38% 0%,62% 0%,100% 100%,0% 100%);
+}
+.spot1{left:18%;width:220px;height:80vh;background:linear-gradient(180deg,rgba(200,150,60,.1) 0%,transparent 100%);}
+.spot2{left:50%;transform:translateX(-50%);width:260px;height:80vh;background:linear-gradient(180deg,rgba(200,150,60,.13) 0%,transparent 100%);}
+.spot3{right:18%;width:220px;height:80vh;background:linear-gradient(180deg,rgba(200,150,60,.1) 0%,transparent 100%);}
+
+/* VR products */
+.vr-item{position:absolute;cursor:pointer;transition:transform .3s;}
+.vr-item:hover{transform:scale(1.025) translateY(-4px);}
+.vr-item:hover .hotspot{opacity:1;box-shadow:0 0 0 10px rgba(200,169,110,0);}
+.vr-item img{filter:drop-shadow(0 30px 60px rgba(0,0,0,.85));}
+
+.hotspot{
+  position:absolute;top:-24px;left:50%;transform:translateX(-50%);
+  width:38px;height:38px;border-radius:50%;
+  border:2px solid var(--gold);background:rgba(200,169,110,.18);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);font-size:17px;font-weight:300;
+  opacity:.6;transition:all .25s;
+  animation:hspot 2.2s ease-in-out infinite;
+}
+@keyframes hspot{0%,100%{box-shadow:0 0 0 0 rgba(200,169,110,.5);}60%{box-shadow:0 0 0 10px rgba(200,169,110,0);}}
+
+.vtag{
+  position:absolute;bottom:-58px;left:50%;transform:translateX(-50%);
+  background:rgba(6,5,4,.92);backdrop-filter:blur(8px);
+  border:1px solid rgba(200,169,110,.25);
+  padding:7px 14px;white-space:nowrap;text-align:center;
+  opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.vr-item:hover .vtag{opacity:1;}
+.vtag .vtn{font-family:'Cormorant Garamond',serif;font-size:13px;color:#fff;display:block;margin-bottom:2px;}
+.vtag .vtp{font-size:10px;color:var(--gold);}
+
+/* VR bottom */
+.vr-btm{
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:rgba(6,5,4,.92);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(200,169,110,.12);
+  padding:18px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.room-tabs{display:flex;gap:4px;}
+.rtab{
+  padding:8px 18px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  background:transparent;border:1px solid rgba(200,169,110,.15);
+  color:rgba(255,255,255,.35);cursor:pointer;transition:all .2s;
+}
+.rtab.on,.rtab:hover{background:rgba(200,169,110,.12);color:var(--gold);border-color:rgba(200,169,110,.4);}
+.vr-hint{font-size:10px;letter-spacing:1px;color:rgba(255,255,255,.25);display:flex;align-items:center;gap:8px;}
+.vr-hint b{color:rgba(200,169,110,.5);}
+
+/* ══════════════════════════════════════
+   SCREEN 5 — CART
+══════════════════════════════════════ */
+#s-cart{background:var(--warm);}
+
+.cart-wrap{padding:120px 72px 80px;max-width:1100px;margin:0 auto;}
+.cart-h{font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:300;margin-bottom:6px;}
+.cart-sub{font-size:13px;color:var(--muted);margin-bottom:48px;}
+
+.cart-item{
+  display:flex;gap:36px;padding:32px 0;
+  border-bottom:1px solid var(--surf);align-items:center;
+}
+.ci-img{width:160px;height:120px;overflow:hidden;background:var(--surf);flex-shrink:0;}
+.ci-img img{width:100%;height:100%;object-fit:cover;}
+.ci-info{flex:1;}
+.ci-brand{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:5px;}
+.ci-name{font-family:'Cormorant Garamond',serif;font-size:24px;margin-bottom:7px;}
+.ci-cfg{font-size:12px;color:var(--muted);}
+.ar-used{
+  display:inline-flex;align-items:center;gap:6px;margin-top:9px;
+  background:rgba(45,106,79,.1);border:1px solid rgba(45,106,79,.3);
+  padding:5px 12px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gr);
+}
+.ci-price-col{text-align:right;}
+.ci-price{font-family:'Cormorant Garamond',serif;font-size:26px;margin-bottom:7px;}
+.ci-rm{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+  background:none;border:none;cursor:pointer;text-decoration:underline;}
+.ci-rm:hover{color:var(--char);}
+.re-ar{margin-top:10px;}
+
+.summary{margin-top:44px;padding:36px;background:var(--surf);}
+.srow{display:flex;justify-content:space-between;padding:11px 0;
+  font-size:13px;border-bottom:1px solid rgba(200,169,110,.2);}
+.srow.tot{
+  font-family:'Cormorant Garamond',serif;font-size:28px;
+  font-weight:500;border-bottom:none;padding-top:22px;
+}
+.srow span{color:var(--muted);}.srow strong{color:var(--char);}
+.sum-ctas{display:flex;gap:14px;margin-top:24px;}
+.sum-ctas .btn{flex:1;}
+
+/* ── SCREEN LABEL ── */
+#slabel{
+  position:fixed;bottom:10px;right:14px;z-index:9999;
+  background:var(--char);color:var(--cream);
+  font-size:8px;letter-spacing:2px;text-transform:uppercase;padding:6px 12px;opacity:.45;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════
+     S1 — PRODUCT LISTING
+═══════════════════════════════════ -->
+<div id="s-list" class="screen active">
+<nav>
+  <div class="logo">LO<span>F</span>Y</div>
+  <div class="nav-links">
+    <a>Sofas</a><a>Chairs</a><a>Dining</a><a>Beds</a><a>Décor</a>
+  </div>
+  <div class="nav-right">
+    <button class="nav-cart btn" onclick="go('s-cart')">Cart (1)</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Modular<br/><em>Living</em></h1>
+  <p>Build your perfect space — every piece engineered for infinite configuration, uncompromising craft.</p>
+</div>
+
+<div class="filters">
+  <button class="fpill on">All</button>
+  <button class="fpill">Modular Sofas</button>
+  <button class="fpill">Sectionals</button>
+  <button class="fpill">Armchairs</button>
+  <button class="fpill">Center Tables</button>
+  <button class="fpill"><span class="ar-dot"></span>&nbsp;AR Ready</button>
+</div>
+
+<div class="grid">
+
+  <!-- Card 1 — Bellisa Modular Sofa (Sunday Design) -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=800" alt="Bellisa Modular Sofa" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Sunday Design</div>
+      <div class="cname">Bellisa Modular Sofa</div>
+      <div class="cprice">From <strong>₹2,35,000</strong></div>
+      <div class="modular-tag">⊞ Modular · 12 Configurations</div>
+    </div>
+  </div>
+
+  <!-- Card 2 — Andaman Havelock -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/AndamanHavelock3SeaterSofa-1.png?v=1728452704&width=800" alt="Andaman Havelock Sofa" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Orange Tree</div>
+      <div class="cname">Andaman Havelock 3-Seater</div>
+      <div class="cprice">From <strong>₹1,17,999</strong></div>
+      <div class="modular-tag">⊞ Modular · L-Shape Ready</div>
+    </div>
+  </div>
+
+  <!-- Card 3 — Arrow -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/Arrow3SeaterSofa-1.png?v=1728452278&width=800" alt="Arrow Sofa" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Orange Tree</div>
+      <div class="cname">Arrow 3-Seater Sofa</div>
+      <div class="cprice">From <strong>₹92,699</strong></div>
+      <div class="modular-tag">⊞ Modular · Add-on Units</div>
+    </div>
+  </div>
+
+  <!-- Card 4 — Andaman Ross -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/AndamanRoss3SeaterSofa-1.png?v=1728452630&width=800" alt="Andaman Ross Sofa" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Orange Tree</div>
+      <div class="cname">Andaman Ross 3-Seater</div>
+      <div class="cprice">From <strong>₹1,20,999</strong></div>
+      <div class="modular-tag">⊞ Modular · Sectional</div>
+    </div>
+  </div>
+
+  <!-- Card 5 — Anish Blue -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/Anish3SeaterSofaBlue-1.png?v=1728453053&width=800" alt="Anish Sofa Blue" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Orange Tree</div>
+      <div class="cname">Anish 3-Seater — Ocean Blue</div>
+      <div class="cprice">From <strong>₹1,12,699</strong></div>
+      <div class="modular-tag">⊞ Modular · 8 Colours</div>
+    </div>
+  </div>
+
+  <!-- Card 6 — Bayo -->
+  <div class="card" onclick="go('s-detail')">
+    <div class="cimg">
+      <img src="https://lofy.in/cdn/shop/files/Bayo3SeaterSofa-1.png?v=1728453480&width=800" alt="Bayo Sofa" loading="lazy"/>
+      <div class="cover">
+        <div class="ar-pill"><span class="ar-dot"></span>View in Your Room</div>
+        <button class="btn btn-dark" style="font-size:10px;padding:11px 22px;">Quick View</button>
+      </div>
+    </div>
+    <div class="cmeta">
+      <div class="cbrand">Orange Tree</div>
+      <div class="cname">Bayo 3-Seater Sofa</div>
+      <div class="cprice">From <strong>₹73,399</strong></div>
+      <div class="modular-tag">⊞ Modular · Chaise Add-on</div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     S2 — PRODUCT DETAIL
+═══════════════════════════════════ -->
+<div id="s-detail" class="screen">
+<nav>
+  <div class="logo">LO<span>F</span>Y</div>
+  <div class="nav-links"><a onclick="go('s-list')">← Collection</a></div>
+  <div class="nav-right"><button class="nav-cart btn" onclick="go('s-cart')">Cart (1)</button></div>
+</nav>
+
+<div class="detail">
+
+  <!-- Gallery -->
+  <div class="gallery">
+    <div class="main-img">
+      <img id="main-img" src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=1200" alt="Bellisa Modular Sofa"/>
+      <div class="ar-live"><span class="live-orb"></span>AR Model Ready</div>
+    </div>
+    <div class="thumbs">
+      <div class="thumb on" onclick="swapImg('https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=600',this)">
+        <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=200" alt=""/>
+      </div>
+      <div class="thumb" onclick="swapImg('https://lofy.in/cdn/shop/files/Amari3SeaterSofa-2.png?v=1728451923&width=600',this)">
+        <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-2.png?v=1728451923&width=200" alt=""/>
+      </div>
+      <div class="thumb" onclick="swapImg('https://lofy.in/cdn/shop/files/AndamanHavelock3SeaterSofa-1.png?v=1728452704&width=600',this)">
+        <img src="https://lofy.in/cdn/shop/files/AndamanHavelock3SeaterSofa-1.png?v=1728452704&width=200" alt=""/>
+      </div>
+      <div class="thumb ar-thumb" onclick="go('s-ar')">
+        <span style="font-size:24px;">◉</span>
+        <span>AR View</span>
+      </div>
+    </div>
+
+    <!-- Modular builder -->
+    <div class="module-strip">
+      <h4>⊞ Build Your Configuration</h4>
+      <div class="modules">
+        <div class="mod-block on">
+          <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=120" alt=""/>
+          <span>3-Seater</span>
+        </div>
+        <div class="mod-block">
+          <img src="https://lofy.in/cdn/shop/files/Arrow1SeaterSofa-1.png?v=1728452408&width=120" alt=""/>
+          <span>+ Ottoman</span>
+        </div>
+        <div class="mod-block">
+          <img src="https://lofy.in/cdn/shop/files/Anish2SeaterSofaBlue-1.png?v=1728452050&width=120" alt=""/>
+          <span>+ Chaise</span>
+        </div>
+        <div class="mod-block">
+          <img src="https://lofy.in/cdn/shop/files/AndamanRoss3SeaterSofa-1.png?v=1728452630&width=120" alt=""/>
+          <span>L-Shape</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="info">
+    <div class="breadcrumb"><b onclick="go('s-list')">Sofas</b> / Modular / Bellisa</div>
+    <div class="dcat">Sunday Design · Modular Series</div>
+    <div class="dname">Bellisa<br/>Modular Sofa</div>
+    <div class="price-row">
+      <div class="dprice">₹2,35,000</div>
+      <div class="dpnote">Incl. GST · White-Glove Delivery</div>
+    </div>
+
+    <div class="cfg">
+      <div class="clabel">Upholstery — <em style="color:var(--char);font-style:normal;">Sahara Beige</em></div>
+      <div class="swatches">
+        <div class="sw on" style="background:#C4A890;"><span class="sw-tip">Sahara</span></div>
+        <div class="sw" style="background:#6B8C7A;"><span class="sw-tip">Sage</span></div>
+        <div class="sw" style="background:#303030;"><span class="sw-tip">Graphite</span></div>
+        <div class="sw" style="background:#8B4513;"><span class="sw-tip">Cognac</span></div>
+        <div class="sw" style="background:#2B4C8C;"><span class="sw-tip">Navy</span></div>
+        <div class="sw" style="background:#F5F0E8;border:1px solid #ccc;"><span class="sw-tip">Ivory</span></div>
+      </div>
+    </div>
+
+    <div class="cfg" style="margin-top:28px;">
+      <div class="clabel">Module Configuration</div>
+      <div class="sizes">
+        <button class="sz">2-Seater</button>
+        <button class="sz on">3-Seater</button>
+        <button class="sz">L-Shape Left</button>
+        <button class="sz">L-Shape Right</button>
+        <button class="sz">U-Shape</button>
+      </div>
+    </div>
+
+    <div class="ctas">
+      <button class="btn btn-dark" onclick="go('s-cart')">Add to Cart</button>
+      <div class="ar-block" onclick="go('s-ar')">
+        <div class="block-txt">
+          <h4>View in Your Room — AR</h4>
+          <p>Place the sofa in your actual space · See real scale</p>
+        </div>
+        <div class="block-ico">📱</div>
+      </div>
+      <div class="vr-block" onclick="go('s-vr')">
+        <div class="block-txt">
+          <h4>Explore Lofy VR Showroom</h4>
+          <p>Walk through a styled room with this configuration</p>
+        </div>
+        <div class="block-ico">🥽</div>
+      </div>
+    </div>
+
+    <div class="specs">
+      <div class="spec"><span class="sk">Dimensions</span><span class="sv">220W × 95D × 82H cm</span></div>
+      <div class="spec"><span class="sk">Frame</span><span class="sv">Kiln-dried Teak</span></div>
+      <div class="spec"><span class="sk">Upholstery</span><span class="sv">Belgian Linen Blend</span></div>
+      <div class="spec"><span class="sk">Modules</span><span class="sv">12 interchangeable units</span></div>
+      <div class="spec"><span class="sk">Lead Time</span><span class="sv">8–12 weeks custom</span></div>
+      <div class="spec"><span class="sk">AR Model</span><span class="sv" style="color:var(--gr);">✓ GLB Ready</span></div>
+    </div>
+
+    <div class="dnote">
+      <strong>Dev Note:</strong> Module builder updates the <code>model-viewer</code> src to a composite GLB assembled server-side from module selections. Config stored as <code>?modules=3seater,chaise&finish=sahara-beige</code>.
+    </div>
+  </div>
+</div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     S3 — AR VIEW (REDESIGNED)
+═══════════════════════════════════ -->
+<div id="s-ar" class="screen">
+
+<div class="ar-nav">
+  <button class="ar-back" onclick="go('s-detail')">← Exit AR</button>
+  <div class="ar-heading">LOFY · Augmented Reality</div>
+  <div class="ar-live-badge"><span class="live-orb"></span>Floor Detected</div>
+</div>
+
+<div class="viewport">
+
+  <!-- Room layers -->
+  <div class="room-scene"></div>
+  <div class="ceiling"></div>
+  <div class="wall-back"></div>
+  <div class="wall-l"></div>
+  <div class="wall-r"></div>
+  <div class="floor"></div>
+
+  <!-- Lighting -->
+  <div class="light-cone"></div>
+  <div class="light-window"></div>
+  <div class="light-ambient"></div>
+
+  <!-- Floor scan grid -->
+  <div class="scan-grid"></div>
+
+  <!-- Shadow under furniture -->
+  <div class="furn-shadow"></div>
+
+  <!-- Furniture — real product image -->
+  <div class="ar-furniture-wrap">
+    <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=900" alt="Bellisa Modular Sofa in AR"/>
+  </div>
+
+  <!-- Anchor ring -->
+  <div class="anchor-ring"></div>
+
+  <!-- Scene side objects (decorative) -->
+  <div class="scene-lamp" style="bottom:24%;left:14%;">
+    <!-- Minimal lamp SVG -->
+    <svg width="70" height="180" viewBox="0 0 70 180" fill="none" opacity=".55">
+      <ellipse cx="35" cy="55" rx="26" ry="14" fill="#C8A96E" opacity=".7"/>
+      <rect x="33" y="68" width="4" height="90" fill="#6B4F3A"/>
+      <ellipse cx="35" cy="160" rx="18" ry="5" fill="#4A3520" opacity=".6"/>
+      <ellipse cx="35" cy="57" rx="24" ry="12" fill="#FFE080" opacity=".15"/>
+    </svg>
+  </div>
+  <div class="scene-plant" style="bottom:23%;right:13%;">
+    <!-- Minimal plant SVG -->
+    <svg width="80" height="120" viewBox="0 0 80 120" fill="none" opacity=".5">
+      <ellipse cx="40" cy="108" rx="22" ry="8" fill="#2A1E0A" opacity=".8"/>
+      <rect x="34" y="60" width="12" height="50" rx="4" fill="#3A2510"/>
+      <ellipse cx="40" cy="55" rx="30" ry="42" fill="#1A3020" opacity=".8"/>
+      <ellipse cx="25" cy="40" rx="18" ry="28" fill="#243820" opacity=".6"/>
+      <ellipse cx="55" cy="38" rx="16" ry="24" fill="#1E3018" opacity=".6"/>
+    </svg>
+  </div>
+
+  <!-- Measurement overlay -->
+  <div class="measure-bar">
+    <div class="measure-line"><div class="measure-chip">220 cm width</div></div>
+    <div class="measure-label">✓ Fits your living room</div>
+  </div>
+
+  <!-- Room switcher -->
+  <div class="room-indicator">
+    <span>Room:</span><b>Living Room</b>
+    <div class="room-selector">
+      <button class="rs-btn on">Day</button>
+      <button class="rs-btn">Evening</button>
+      <button class="rs-btn">Night</button>
+    </div>
+  </div>
+
+  <!-- AR corners -->
+  <div class="ar-frame">
+    <div class="corner c-tl"></div>
+    <div class="corner c-tr"></div>
+    <div class="corner c-bl"></div>
+    <div class="corner c-br"></div>
+  </div>
+
+</div><!-- /viewport -->
+
+<!-- Right controls -->
+<div class="ctrl-rail">
+  <div>
+    <div class="ctrl" title="Rotate">↻</div>
+    <div class="ctrl-lbl">Rotate</div>
+  </div>
+  <div>
+    <div class="ctrl" title="Scale">⤢</div>
+    <div class="ctrl-lbl">Scale</div>
+  </div>
+  <div>
+    <div class="ctrl" title="Lighting">✦</div>
+    <div class="ctrl-lbl">Light</div>
+  </div>
+  <div>
+    <div class="ctrl" title="Measure">📐</div>
+    <div class="ctrl-lbl">Measure</div>
+  </div>
+  <div>
+    <div class="ctrl" title="Screenshot">📸</div>
+    <div class="ctrl-lbl">Capture</div>
+  </div>
+  <div>
+    <div class="ctrl" title="Share" style="color:var(--gold);">↗</div>
+    <div class="ctrl-lbl">Share</div>
+  </div>
+</div>
+
+<!-- Bottom panel -->
+<div class="ar-panel">
+  <div class="panel-top">
+    <div class="p-name">Bellisa Modular — 3-Seater</div>
+    <div class="p-price">₹2,35,000</div>
+  </div>
+
+  <!-- Modular quick-config in AR -->
+  <div class="mod-ar">
+    <h5>⊞ Adjust Configuration</h5>
+    <div class="mod-ar-btns">
+      <button class="mod-ar-btn">2-Seater</button>
+      <button class="mod-ar-btn on">3-Seater</button>
+      <button class="mod-ar-btn">+ Ottoman</button>
+      <button class="mod-ar-btn">L-Shape</button>
+      <button class="mod-ar-btn">U-Shape</button>
+    </div>
+  </div>
+
+  <div class="p-config">Finish: Sahara Beige · Tap swatch to change →</div>
+  <div class="var-strip">
+    <div class="var on" style="background:#C4A890;"></div>
+    <div class="var" style="background:#6B8C7A;"></div>
+    <div class="var" style="background:#303030;"></div>
+    <div class="var" style="background:#8B4513;"></div>
+    <div class="var" style="background:#2B4C8C;"></div>
+    <div class="var" style="background:#F5F0E8;border:1px solid rgba(255,255,255,.2);"></div>
+  </div>
+
+  <div class="panel-actions">
+    <button class="btn btn-out" style="color:#fff;border-color:rgba(255,255,255,.25);" onclick="go('s-vr')">🥽 VR Room</button>
+    <button class="btn btn-ar" onclick="go('s-cart')">Add to Cart</button>
+    <button class="btn btn-gold" onclick="go('s-cart')">Buy Now</button>
+  </div>
+</div>
+
+</div><!-- /s-ar -->
+
+
+<!-- ═══════════════════════════════════
+     S4 — VR SHOWROOM
+═══════════════════════════════════ -->
+<div id="s-vr" class="screen">
+
+<div class="vr-top">
+  <button class="ar-back" style="color:rgba(255,255,255,.55);" onclick="go('s-detail')">← Back to Product</button>
+  <div class="ar-heading" style="color:var(--gold);">LOFY VIRTUAL SHOWROOM</div>
+  <div class="vr-badge">🥽 VR Mode</div>
+</div>
+
+<div class="vr-scene">
+<div class="vr-room">
+  <div class="vr-ceil"></div>
+  <div class="vr-wall-l"></div>
+  <div class="vr-wall-r"></div>
+  <div class="vr-fl"></div>
+  <div class="spot1 spot"></div>
+  <div class="spot2 spot"></div>
+  <div class="spot3 spot"></div>
+
+  <!-- Main sofa -->
+  <div class="vr-item" style="bottom:30%;left:50%;transform:translateX(-50%);" onclick="go('s-detail')">
+    <div class="hotspot">+</div>
+    <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=700" style="width:380px;" alt="Bellisa Sofa"/>
+    <div class="vtag">
+      <span class="vtn">Bellisa Modular Sofa</span>
+      <span class="vtp">₹2,35,000 — Tap to explore</span>
+    </div>
+  </div>
+
+  <!-- Side chair -->
+  <div class="vr-item" style="bottom:32%;right:19%;" onclick="go('s-detail')">
+    <div class="hotspot">+</div>
+    <img src="https://lofy.in/cdn/shop/files/Arrow1SeaterSofa-1.png?v=1728452408&width=300" style="width:160px;filter:drop-shadow(0 20px 40px rgba(0,0,0,.8));" alt="Arrow Chair"/>
+    <div class="vtag">
+      <span class="vtn">Arrow 1-Seater</span>
+      <span class="vtp">₹58,499</span>
+    </div>
+  </div>
+
+  <!-- Accent sofa -->
+  <div class="vr-item" style="bottom:31%;left:17%;" onclick="go('s-detail')">
+    <div class="hotspot">+</div>
+    <img src="https://lofy.in/cdn/shop/files/Anish2SeaterSofaBlue-1.png?v=1728452050&width=280" style="width:180px;filter:drop-shadow(0 20px 40px rgba(0,0,0,.8));" alt="Anish 2-Seater"/>
+    <div class="vtag">
+      <span class="vtn">Anish 2-Seater — Blue</span>
+      <span class="vtp">₹83,499</span>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="vr-btm">
+  <div class="room-tabs">
+    <button class="rtab on">Living Room</button>
+    <button class="rtab">Master Bedroom</button>
+    <button class="rtab">Dining Room</button>
+    <button class="rtab">Home Office</button>
+  </div>
+  <div class="vr-hint">
+    <b>+</b> Tap hotspots to view details &nbsp;·&nbsp; <b>◉</b> Switch rooms above
+  </div>
+</div>
+
+</div><!-- /s-vr -->
+
+
+<!-- ═══════════════════════════════════
+     S5 — CART
+═══════════════════════════════════ -->
+<div id="s-cart" class="screen">
+<nav>
+  <div class="logo">LO<span>F</span>Y</div>
+  <div class="nav-links"><a onclick="go('s-list')">← Continue Shopping</a></div>
+  <div class="nav-right"><div style="font-size:12px;color:var(--muted);">1 item</div></div>
+</nav>
+
+<div class="cart-wrap">
+  <div class="cart-h">Your Cart</div>
+  <div class="cart-sub">Previewed in AR · Built with 3-Seater + Ottoman configuration</div>
+
+  <div class="cart-item">
+    <div class="ci-img">
+      <img src="https://lofy.in/cdn/shop/files/Amari3SeaterSofa-1.png?v=1728451923&width=400" alt="Bellisa Sofa"/>
+    </div>
+    <div class="ci-info">
+      <div class="ci-brand">Sunday Design</div>
+      <div class="ci-name">Bellisa Modular Sofa</div>
+      <div class="ci-cfg">Sahara Beige · 3-Seater · Lead time 8–12 weeks</div>
+      <div class="ar-used"><span>◉</span>&nbsp;Viewed in AR — Sahara Beige · 3-Seater</div>
+    </div>
+    <div class="ci-price-col">
+      <div class="ci-price">₹2,35,000</div>
+      <button class="ci-rm">Remove</button>
+      <div class="re-ar">
+        <button class="btn btn-ar" style="font-size:9px;padding:7px 14px;" onclick="go('s-ar')">📱 Re-view in AR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="srow"><span>Subtotal</span><strong>₹2,35,000</strong></div>
+    <div class="srow"><span>GST (18%)</span><strong>Included</strong></div>
+    <div class="srow"><span>White-Glove Delivery</span><strong>Complimentary</strong></div>
+    <div class="srow"><span>Assembly & Installation</span><strong>Complimentary</strong></div>
+    <div class="srow tot"><span>Order Total</span><strong>₹2,35,000</strong></div>
+    <div class="sum-ctas">
+      <button class="btn btn-out">Request Customisation</button>
+      <button class="btn btn-gold">Proceed to Checkout →</button>
+    </div>
+  </div>
+
+  <div class="dnote" style="margin-top:22px;">
+    <strong>Dev Note — Cart AR badge:</strong> Line item property <code>ar_viewed:true</code> + <code>ar_config:"3seater-sahara"</code> triggers badge. "Re-view in AR" reopens model-viewer with last saved camera angle and variant loaded.
+  </div>
+</div>
+</div>
+
+
+<div id="slabel">Screen 1 / 5 — Listing</div>
+
+<script>
+const labels = {
+  's-list':'Screen 1 / 5 — Product Listing',
+  's-detail':'Screen 2 / 5 — Product Detail',
+  's-ar':'Screen 3 / 5 — AR Room View',
+  's-vr':'Screen 4 / 5 — VR Showroom',
+  's-cart':'Screen 5 / 5 — Cart',
+};
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('slabel').textContent = labels[id]||id;
+  window.scrollTo(0,0);
+}
+function swapImg(src, el){
+  document.getElementById('main-img').src = src;
+  document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+}
+// Size button toggle
+document.querySelectorAll('.sz').forEach(b=>{
+  b.addEventListener('click',()=>{
+    b.closest('.sizes').querySelectorAll('.sz').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+  });
+});
+// Swatch toggle
+document.querySelectorAll('.sw').forEach(s=>{
+  s.addEventListener('click',()=>{
+    s.closest('.swatches').querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));
+    s.classList.add('on');
+  });
+});
+// Variant toggle in AR
+document.querySelectorAll('.var').forEach(v=>{
+  v.addEventListener('click',()=>{
+    v.closest('.var-strip').querySelectorAll('.var').forEach(x=>x.classList.remove('on'));
+    v.classList.add('on');
+  });
+});
+// Module toggle
+document.querySelectorAll('.mod-block').forEach(m=>{
+  m.addEventListener('click',()=>{
+    m.closest('.modules').querySelectorAll('.mod-block').forEach(x=>x.classList.remove('on'));
+    m.classList.add('on');
+  });
+});
+// Mod AR toggle
+document.querySelectorAll('.mod-ar-btn').forEach(m=>{
+  m.addEventListener('click',()=>{
+    m.closest('.mod-ar-btns').querySelectorAll('.mod-ar-btn').forEach(x=>x.classList.remove('on'));
+    m.classList.add('on');
+  });
+});
+// Room switcher
+document.querySelectorAll('.rs-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    b.closest('.room-selector').querySelectorAll('.rs-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+  });
+});
+// VR room tabs
+document.querySelectorAll('.rtab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    t.closest('.room-tabs').querySelectorAll('.rtab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>
